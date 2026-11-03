@@ -4,7 +4,7 @@
 [ext_resource type="Shader" uid="uid://dg6ajku0awfhs" path="res://shaders/fbm.gdshader" id="2_oqplg"]
 
 [sub_resource type="ViewportTexture" id="ViewportTexture_oqplg"]
-viewport_path = NodePath("SubViewport")
+viewport_path = NodePath("FBM/SubViewport")
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_unmtw"]
 resource_local_to_scene = true
@@ -14,33 +14,55 @@ shader_parameter/fbm = SubResource("ViewportTexture_oqplg")
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_cbw3o"]
 material = SubResource("ShaderMaterial_unmtw")
+size = Vector2(50, 50)
 subdivide_width = 64
 subdivide_depth = 64
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_vjhlg"]
-shader = ExtResource("2_oqplg")
-
-[sub_resource type="ViewportTexture" id="ViewportTexture_gwb8k"]
-viewport_path = NodePath("SubViewport")
+[sub_resource type="ViewportTexture" id="ViewportTexture_ba7vy"]
+viewport_path = NodePath("FBM/SubViewport")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0kqs4"]
 resource_local_to_scene = true
-albedo_texture = SubResource("ViewportTexture_gwb8k")
+albedo_texture = SubResource("ViewportTexture_ba7vy")
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_0kqs4"]
 material = SubResource("StandardMaterial3D_0kqs4")
 subdivide_width = 16
 subdivide_depth = 16
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vjhlg"]
+shader = ExtResource("2_oqplg")
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ghwxi"]
+size = Vector2(50, 50)
+
 [node name="Terrain3D" type="Node3D" unique_id=1499626937]
 
-[node name="Plane" type="MeshInstance3D" parent="." unique_id=1866680558]
+[node name="Lighting" type="Node3D" parent="." unique_id=1261485441]
+
+[node name="OmniLight3D" type="OmniLight3D" parent="Lighting" unique_id=2066363735]
+transform = Transform3D(1, 0, 0, 0, 0.35362428, -0.93538755, 0, 0.93538755, 0.35362428, 0.37111723, 1.7851954, 2.0853696)
+light_energy = 1.466
+omni_range = 5.883
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="Lighting" unique_id=1247823458]
+transform = Transform3D(1, 0, 0, 0, -0.0001166304, 1, 0, -1, -0.0001166304, 0, 0.8309276, 0)
+visible = false
+
+[node name="FBM" type="Node3D" parent="." unique_id=987771785]
+
+[node name="Terrain" type="MeshInstance3D" parent="FBM" unique_id=1866680558]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.386753, 0, 0)
 mesh = SubResource("PlaneMesh_cbw3o")
 
-[node name="SubViewport" type="SubViewport" parent="." unique_id=1410502932]
+[node name="Texture" type="MeshInstance3D" parent="FBM" unique_id=1524844043]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.1046257, 0, 0)
+mesh = SubResource("PlaneMesh_0kqs4")
+
+[node name="SubViewport" type="SubViewport" parent="FBM" unique_id=1410502932]
 disable_3d = true
 
-[node name="ColorRect" type="ColorRect" parent="SubViewport" unique_id=2142066441]
+[node name="ColorRect" type="ColorRect" parent="FBM/SubViewport" unique_id=2142066441]
 material = SubResource("ShaderMaterial_vjhlg")
 anchors_preset = 15
 anchor_right = 1.0
@@ -49,18 +71,11 @@ grow_horizontal = 2
 grow_vertical = 2
 metadata/_edit_use_anchors_ = true
 
-[node name="OmniLight3D" type="OmniLight3D" parent="." unique_id=2066363735]
-transform = Transform3D(1, 0, 0, 0, 0.35362428, -0.93538755, 0, 0.93538755, 0.35362428, 0.37111723, 1.7851954, 2.0853696)
-light_energy = 1.466
-omni_range = 5.883
-
 [node name="Camera3D" type="Camera3D" parent="." unique_id=343302757]
 transform = Transform3D(-0.7941989, 0.3829087, -0.47183585, 0, 0.7764827, 0.6301386, 0.6076579, 0.5004553, -0.6166817, -1.2475898, 1.9935588, -1.9250735)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1524844043]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.1046257, 0, 0)
-mesh = SubResource("PlaneMesh_0kqs4")
+[node name="SimplerTerrain" type="Node3D" parent="." unique_id=126242832]
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1247823458]
-transform = Transform3D(1, 0, 0, 0, -0.0001166304, 1, 0, -1, -0.0001166304, 0, 0.8309276, 0)
-visible = false
+[node name="MeshInstance3D" type="MeshInstance3D" parent="SimplerTerrain" unique_id=1737861852]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.611504, 0, 0)
+mesh = SubResource("PlaneMesh_ghwxi")

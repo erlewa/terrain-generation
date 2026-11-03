@@ -37,7 +37,7 @@ vec3 compute_normal(vec2 uv) {
 // \(d_y = \frac{\text{height}(x, y+1) - \text{height}(x, y-1)}{2}\)
 void vertex() {
 	ivec2 pixel = get_tex_pixel_coord(UV);
-	VERTEX = vec3(VERTEX.x, texelFetch(fbm, pixel, 0).r, VERTEX.z);
+	VERTEX = vec3(VERTEX.x, 32.0 * texelFetch(fbm, pixel, 0).r, VERTEX.z);
 	NORMAL = compute_normal(UV);
 }
 
