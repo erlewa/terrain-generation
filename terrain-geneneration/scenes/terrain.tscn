@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dekh7uot4gkb4"]
 
-[ext_resource type="Shader" uid="uid://cpuinyam504q3" path="res://shaders/fbm_terrain.gdshader" id="1_b0j75"]
-[ext_resource type="Shader" uid="uid://dg6ajku0awfhs" path="res://shaders/fbm.gdshader" id="2_oqplg"]
+[ext_resource type="Shader" uid="uid://cpuinyam504q3" path="res://shaders/initial_terrain/fbm_terrain.gdshader" id="1_b0j75"]
+[ext_resource type="Shader" uid="uid://c1t0xssa2dm5f" path="res://shaders/initial_terrain/simple_terrain.gdshader" id="2_oqplg"]
 
 [sub_resource type="ViewportTexture" id="ViewportTexture_oqplg"]
 viewport_path = NodePath("FBM/SubViewport")
@@ -18,23 +18,70 @@ size = Vector2(50, 50)
 subdivide_width = 64
 subdivide_depth = 64
 
-[sub_resource type="ViewportTexture" id="ViewportTexture_ba7vy"]
-viewport_path = NodePath("FBM/SubViewport")
+[sub_resource type="Shader" id="Shader_b0j75"]
+code = "shader_type canvas_item;
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0kqs4"]
-resource_local_to_scene = true
-albedo_texture = SubResource("ViewportTexture_ba7vy")
+// Noise functions taken from:
+//    https://godotshaders.com/snippet/2d-noise/
+vec2 random(vec2 uv){
+    uv = vec2( dot(uv, vec2(127.1,311.7) ),
+               dot(uv, vec2(269.5,183.3) ) );
+    return -1.0 + 2.0 * fract(sin(uv) * 43758.5453123);
+}
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_0kqs4"]
-material = SubResource("StandardMaterial3D_0kqs4")
-subdivide_width = 16
-subdivide_depth = 16
+float noise(vec2 uv) {
+    vec2 uv_index = floor(uv);
+    vec2 uv_fract = fract(uv);
+
+    vec2 blur = smoothstep(0.0, 1.0, uv_fract);
+
+    return mix( mix( dot( random(uv_index + vec2(0.0,0.0) ), uv_fract - vec2(0.0,0.0) ),
+                     dot( random(uv_index + vec2(1.0,0.0) ), uv_fract - vec2(1.0,0.0) ), blur.x),
+                mix( dot( random(uv_index + vec2(0.0,1.0) ), uv_fract - vec2(0.0,1.0) ),
+                     dot( random(uv_index + vec2(1.0,1.0) ), uv_fract - vec2(1.0,1.0) ), blur.x), blur.y) + 0.5;
+}
+
+float fbm(vec2 uv) {
+	float fbm = 0.0;
+	
+	int oct = 5;
+	float amp = 2.0;
+	float freq = 1.0;
+	
+	for (int i = 0; i < oct; i++) {
+		fbm += noise(freq * uv);
+		amp *= 0.5;
+		freq *= 2.0;
+	}
+	return fbm / float(oct);
+}
+
+void vertex() {
+	// Called for every vertex the material is visible on.
+}
+
+void fragment() {
+	COLOR = vec4(fbm(UV), 0.0, 0.0, 1.0);
+}
+
+//void light() {
+//	// Called for every pixel for every light affecting the CanvasItem.
+//	// Uncomment to replace the default light processing function with this one.
+//}
+"
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_vjhlg"]
+shader = SubResource("Shader_b0j75")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_oqplg"]
+render_priority = 0
 shader = ExtResource("2_oqplg")
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ghwxi"]
+material = SubResource("ShaderMaterial_oqplg")
 size = Vector2(50, 50)
+subdivide_width = 64
+subdivide_depth = 64
 
 [node name="Terrain3D" type="Node3D" unique_id=1499626937]
 
@@ -52,12 +99,8 @@ visible = false
 [node name="FBM" type="Node3D" parent="." unique_id=987771785]
 
 [node name="Terrain" type="MeshInstance3D" parent="FBM" unique_id=1866680558]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.386753, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.615276, 0, 0)
 mesh = SubResource("PlaneMesh_cbw3o")
-
-[node name="Texture" type="MeshInstance3D" parent="FBM" unique_id=1524844043]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.1046257, 0, 0)
-mesh = SubResource("PlaneMesh_0kqs4")
 
 [node name="SubViewport" type="SubViewport" parent="FBM" unique_id=1410502932]
 disable_3d = true
@@ -74,8 +117,8 @@ metadata/_edit_use_anchors_ = true
 [node name="Camera3D" type="Camera3D" parent="." unique_id=343302757]
 transform = Transform3D(-0.7941989, 0.3829087, -0.47183585, 0, 0.7764827, 0.6301386, 0.6076579, 0.5004553, -0.6166817, -1.2475898, 1.9935588, -1.9250735)
 
-[node name="SimplerTerrain" type="Node3D" parent="." unique_id=126242832]
+[node name="SimpleTerrain" type="Node3D" parent="." unique_id=126242832]
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="SimplerTerrain" unique_id=1737861852]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="SimpleTerrain" unique_id=1737861852]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.611504, 0, 0)
 mesh = SubResource("PlaneMesh_ghwxi")

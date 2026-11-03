@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://d2hlf7rwuf21u"]
 
-[ext_resource type="Shader" uid="uid://dg6ajku0awfhs" path="res://shaders/fbm.gdshader" id="1_een1g"]
+[ext_resource type="Shader" uid="uid://dg6ajku0awfhs" path="res://shaders/initial_terrain/fbm.gdshader" id="1_een1g"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_cbw3o"]
 shader = ExtResource("1_een1g")
