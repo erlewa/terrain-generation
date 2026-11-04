@@ -1,16 +1,17 @@
 [gd_scene format=3 uid="uid://dekh7uot4gkb4"]
 
-[ext_resource type="Shader" uid="uid://cpuinyam504q3" path="res://shaders/initial_terrain/fbm_terrain.gdshader" id="1_b0j75"]
+[ext_resource type="Shader" uid="uid://cpuinyam504q3" path="res://shaders/initial_terrain/draw_terrain.gdshader" id="1_b0j75"]
 [ext_resource type="Shader" uid="uid://c1t0xssa2dm5f" path="res://shaders/initial_terrain/simple_terrain.gdshader" id="2_oqplg"]
 
 [sub_resource type="ViewportTexture" id="ViewportTexture_oqplg"]
-viewport_path = NodePath("FBM/SubViewport")
+viewport_path = NodePath("FBM/Texture")
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_unmtw"]
 resource_local_to_scene = true
 render_priority = 0
 shader = ExtResource("1_b0j75")
-shader_parameter/fbm = SubResource("ViewportTexture_oqplg")
+shader_parameter/height_map = SubResource("ViewportTexture_oqplg")
+shader_parameter/amplitude = 32.0
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_cbw3o"]
 material = SubResource("ShaderMaterial_unmtw")
@@ -73,9 +74,15 @@ void fragment() {
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_vjhlg"]
 shader = SubResource("Shader_b0j75")
 
+[sub_resource type="ViewportTexture" id="ViewportTexture_vjhlg"]
+viewport_path = NodePath("SimpleTerrain/Texture")
+
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_oqplg"]
+resource_local_to_scene = true
 render_priority = 0
-shader = ExtResource("2_oqplg")
+shader = ExtResource("1_b0j75")
+shader_parameter/height_map = SubResource("ViewportTexture_vjhlg")
+shader_parameter/amplitude = 16.0
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ghwxi"]
 material = SubResource("ShaderMaterial_oqplg")
@@ -83,18 +90,21 @@ size = Vector2(50, 50)
 subdivide_width = 64
 subdivide_depth = 64
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cbw3o"]
+shader = ExtResource("2_oqplg")
+
 [node name="Terrain3D" type="Node3D" unique_id=1499626937]
 
 [node name="Lighting" type="Node3D" parent="." unique_id=1261485441]
 
 [node name="OmniLight3D" type="OmniLight3D" parent="Lighting" unique_id=2066363735]
-transform = Transform3D(1, 0, 0, 0, 0.35362428, -0.93538755, 0, 0.93538755, 0.35362428, 0.37111723, 1.7851954, 2.0853696)
+transform = Transform3D(1, 0, 0, 0, 0.35362428, -0.93538755, 0, 0.93538755, 0.35362428, 28.48485, -9.363788, -8.793299)
+visible = false
 light_energy = 1.466
-omni_range = 5.883
+omni_range = 50.0
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="Lighting" unique_id=1247823458]
 transform = Transform3D(1, 0, 0, 0, -0.0001166304, 1, 0, -1, -0.0001166304, 0, 0.8309276, 0)
-visible = false
 
 [node name="FBM" type="Node3D" parent="." unique_id=987771785]
 
@@ -102,10 +112,10 @@ visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.615276, 0, 0)
 mesh = SubResource("PlaneMesh_cbw3o")
 
-[node name="SubViewport" type="SubViewport" parent="FBM" unique_id=1410502932]
+[node name="Texture" type="SubViewport" parent="FBM" unique_id=1410502932]
 disable_3d = true
 
-[node name="ColorRect" type="ColorRect" parent="FBM/SubViewport" unique_id=2142066441]
+[node name="ColorRect" type="ColorRect" parent="FBM/Texture" unique_id=2142066441]
 material = SubResource("ShaderMaterial_vjhlg")
 anchors_preset = 15
 anchor_right = 1.0
@@ -119,6 +129,17 @@ transform = Transform3D(-0.7941989, 0.3829087, -0.47183585, 0, 0.7764827, 0.6301
 
 [node name="SimpleTerrain" type="Node3D" parent="." unique_id=126242832]
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="SimpleTerrain" unique_id=1737861852]
+[node name="Terrain" type="MeshInstance3D" parent="SimpleTerrain" unique_id=1737861852]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.611504, 0, 0)
 mesh = SubResource("PlaneMesh_ghwxi")
+
+[node name="Texture" type="SubViewport" parent="SimpleTerrain" unique_id=2025632753]
+disable_3d = true
+
+[node name="ColorRect" type="ColorRect" parent="SimpleTerrain/Texture" unique_id=1307025970]
+material = SubResource("ShaderMaterial_cbw3o")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2

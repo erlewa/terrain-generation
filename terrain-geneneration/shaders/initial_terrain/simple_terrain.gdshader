@@ -1,16 +1,22 @@
-shader_type spatial;
-
-float circle_radius(vec2 uv) {
-	return pow(uv.x - 0.5, 2) + pow(uv.y-0.5, 2);
-}
+shader_type canvas_item;
 
 void vertex() {
-	VERTEX = vec3(VERTEX.x, circle_radius(UV), VERTEX.z);
+	
 }
 
+float random(vec2 uv) {
+    return fract(sin(dot(uv.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+}
+
+
 void fragment() {
-	ALBEDO = vec3(circle_radius(UV));
-	ALPHA = 1.0;
+	vec2 scaled_uv = UV * 3.0;
+	vec2 uv_grid = fract(scaled_uv);
+	vec2 grid_id = floor(scaled_uv);
+	float height = smoothstep(1.0-distance(uv_grid, vec2(0.5, 0.5)), 0.0, 0.35)
+		+ smoothstep(1.0-distance(fract(UV*2.0), vec2(0.5, 0.5)), 0.0, 0.35);
+	
+	COLOR = vec4(height, height, height, 1.0);
 }
 
 //void light() {
