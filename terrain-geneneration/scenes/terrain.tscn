@@ -2,6 +2,19 @@
 
 [ext_resource type="Shader" uid="uid://cpuinyam504q3" path="res://shaders/initial_terrain/draw_terrain.gdshader" id="1_b0j75"]
 [ext_resource type="Shader" uid="uid://c1t0xssa2dm5f" path="res://shaders/initial_terrain/simple_terrain.gdshader" id="2_oqplg"]
+[ext_resource type="Script" uid="uid://wfrrhbfk4n2e" path="res://scripts/free_cam.gd" id="2_vjhlg"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_vjhlg"]
+sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+
+[sub_resource type="Sky" id="Sky_a0ket"]
+sky_material = SubResource("ProceduralSkyMaterial_vjhlg")
+
+[sub_resource type="Environment" id="Environment_tw12r"]
+background_mode = 2
+sky = SubResource("Sky_a0ket")
+glow_enabled = true
 
 [sub_resource type="ViewportTexture" id="ViewportTexture_g1313"]
 viewport_path = NodePath("FBM/Texture")
@@ -14,6 +27,7 @@ shader_parameter/height_map = SubResource("ViewportTexture_g1313")
 shader_parameter/amplitude = 32.0
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_cbw3o"]
+resource_local_to_scene = true
 material = SubResource("ShaderMaterial_unmtw")
 size = Vector2(50, 50)
 subdivide_width = 64
@@ -85,6 +99,7 @@ shader_parameter/height_map = SubResource("ViewportTexture_6xef2")
 shader_parameter/amplitude = 16.0
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ghwxi"]
+resource_local_to_scene = true
 material = SubResource("ShaderMaterial_oqplg")
 size = Vector2(50, 50)
 subdivide_width = 64
@@ -95,18 +110,23 @@ shader = ExtResource("2_oqplg")
 
 [node name="Terrain3D" type="Node3D" unique_id=1499626937]
 
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1000842828]
+environment = SubResource("Environment_tw12r")
+
 [node name="Lighting" type="Node3D" parent="." unique_id=1261485441]
 
 [node name="OmniLight3D" type="OmniLight3D" parent="Lighting" unique_id=2066363735]
-transform = Transform3D(1, 0, 0, 0, 0.35362428, -0.93538755, 0, 0.93538755, 0.35362428, 28.48485, -9.363788, -8.793299)
+transform = Transform3D(1, 0, 0, 0, 0.35362428, -0.93538755, 0, 0.93538755, 0.35362428, -23.10009, 11.000312, -8.793299)
 visible = false
 light_energy = 1.466
 omni_range = 50.0
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="Lighting" unique_id=1247823458]
-transform = Transform3D(1, 0, 0, 0, -0.0001166304, 1, 0, -1, -0.0001166304, 0, 0.8309276, 0)
+transform = Transform3D(0.5050887, 0.00010065992, -0.8630674, 0.8630674, -5.89087e-05, 0.5050887, -9.980027e-13, -0.9999999, -0.00011663039, 0, 0.8309276, 0)
+visible = false
 
 [node name="FBM" type="Node3D" parent="." unique_id=987771785]
+metadata/_edit_group_ = true
 
 [node name="Terrain" type="MeshInstance3D" parent="FBM" unique_id=1866680558]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.615276, 0, 0)
@@ -114,6 +134,7 @@ mesh = SubResource("PlaneMesh_cbw3o")
 
 [node name="Texture" type="SubViewport" parent="FBM" unique_id=1410502932]
 disable_3d = true
+render_target_update_mode = 4
 
 [node name="ColorRect" type="ColorRect" parent="FBM/Texture" unique_id=2142066441]
 material = SubResource("ShaderMaterial_vjhlg")
@@ -126,8 +147,10 @@ metadata/_edit_use_anchors_ = true
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=343302757]
 transform = Transform3D(-0.7941989, 0.3829087, -0.47183585, 0, 0.7764827, 0.6301386, 0.6076579, 0.5004553, -0.6166817, -1.2475898, 1.9935588, -1.9250735)
+script = ExtResource("2_vjhlg")
 
 [node name="SimpleTerrain" type="Node3D" parent="." unique_id=126242832]
+metadata/_edit_group_ = true
 
 [node name="Terrain" type="MeshInstance3D" parent="SimpleTerrain" unique_id=1737861852]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.611504, 0, 0)
@@ -135,6 +158,7 @@ mesh = SubResource("PlaneMesh_ghwxi")
 
 [node name="Texture" type="SubViewport" parent="SimpleTerrain" unique_id=2025632753]
 disable_3d = true
+render_target_update_mode = 4
 
 [node name="ColorRect" type="ColorRect" parent="SimpleTerrain/Texture" unique_id=1307025970]
 material = SubResource("ShaderMaterial_cbw3o")
@@ -143,3 +167,20 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="UI" type="Control" parent="." unique_id=1506366960]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Button" type="Button" parent="UI" unique_id=2102792649]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 144.0
+offset_bottom = 41.0
+offset_transform_enabled = true
+text = "Save Heightmap"
