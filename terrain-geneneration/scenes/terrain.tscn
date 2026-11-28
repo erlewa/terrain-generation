@@ -3,14 +3,14 @@
 [ext_resource type="Shader" uid="uid://cpuinyam504q3" path="res://shaders/initial_terrain/draw_terrain.gdshader" id="1_b0j75"]
 [ext_resource type="Shader" uid="uid://c1t0xssa2dm5f" path="res://shaders/initial_terrain/simple_terrain.gdshader" id="2_oqplg"]
 
-[sub_resource type="ViewportTexture" id="ViewportTexture_oqplg"]
+[sub_resource type="ViewportTexture" id="ViewportTexture_g1313"]
 viewport_path = NodePath("FBM/Texture")
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_unmtw"]
 resource_local_to_scene = true
 render_priority = 0
 shader = ExtResource("1_b0j75")
-shader_parameter/height_map = SubResource("ViewportTexture_oqplg")
+shader_parameter/height_map = SubResource("ViewportTexture_g1313")
 shader_parameter/amplitude = 32.0
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_cbw3o"]
@@ -74,14 +74,14 @@ void fragment() {
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_vjhlg"]
 shader = SubResource("Shader_b0j75")
 
-[sub_resource type="ViewportTexture" id="ViewportTexture_vjhlg"]
+[sub_resource type="ViewportTexture" id="ViewportTexture_6xef2"]
 viewport_path = NodePath("SimpleTerrain/Texture")
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_oqplg"]
 resource_local_to_scene = true
 render_priority = 0
 shader = ExtResource("1_b0j75")
-shader_parameter/height_map = SubResource("ViewportTexture_vjhlg")
+shader_parameter/height_map = SubResource("ViewportTexture_6xef2")
 shader_parameter/amplitude = 16.0
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ghwxi"]

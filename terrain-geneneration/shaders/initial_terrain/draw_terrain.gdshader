@@ -29,9 +29,9 @@ vec3 compute_normal(vec2 uv) {
 	float r  = texelFetch(height_map, pixel + ivec2(1, 0),   0).r;
 
 	float dx = (tr + 2.0*r + br) - (tl + 2.0*l + bl);
-	float dy = (bl + 2.0*b + br) - (tl + 2.0*t + tr);
+	float dz = (bl + 2.0*b + br) - (tl + 2.0*t + tr);
 	
-    return normalize(vec3(dx, dy, 1.0));
+    return normalize(vec3(dx, 1.0, dz));
 }
 
 // \(d_x = \frac{\text{height}(x+1, y) - \text{height}(x-1, y)}{2}\)
