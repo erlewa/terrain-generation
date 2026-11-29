@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dekh7uot4gkb4"]
 
 [ext_resource type="Script" uid="uid://xu8puvf7ghs" path="res://scenes/menu.gd" id="1_a0ket"]
-[ext_resource type="Shader" uid="uid://cpuinyam504q3" path="res://shaders/initial_terrain/draw_terrain.gdshader" id="1_b0j75"]
+[ext_resource type="Shader" uid="uid://cpuinyam504q3" path="res://shaders/draw_heightmap.gdshader" id="1_b0j75"]
 [ext_resource type="Shader" uid="uid://c1t0xssa2dm5f" path="res://shaders/initial_terrain/simple_terrain.gdshader" id="2_oqplg"]
 [ext_resource type="Script" uid="uid://wfrrhbfk4n2e" path="res://scripts/free_cam.gd" id="2_vjhlg"]
 
@@ -18,7 +18,7 @@ sky = SubResource("Sky_a0ket")
 glow_enabled = true
 
 [sub_resource type="ViewportTexture" id="ViewportTexture_g1313"]
-viewport_path = NodePath("FBM/FBMTexture")
+viewport_path = NodePath("FBM/InitialState")
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_unmtw"]
 resource_local_to_scene = true
@@ -134,13 +134,13 @@ metadata/_edit_group_ = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.615276, 0, 0)
 mesh = SubResource("PlaneMesh_cbw3o")
 
-[node name="FBMTexture" type="SubViewport" parent="FBM" unique_id=1410502932]
+[node name="InitialState" type="SubViewport" parent="FBM" unique_id=1410502932]
 unique_name_in_owner = true
 disable_3d = true
 size = Vector2i(2048, 2048)
 render_target_update_mode = 4
 
-[node name="ColorRect" type="ColorRect" parent="FBM/FBMTexture" unique_id=2142066441]
+[node name="ColorRect" type="ColorRect" parent="FBM/InitialState" unique_id=2142066441]
 material = SubResource("ShaderMaterial_vjhlg")
 anchors_preset = 15
 anchor_right = 1.0

@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bbi0atpn5r7vk"]
 
-[ext_resource type="Shader" uid="uid://5y6bkh4pm6kc" path="res://shaders/shaping_exercise.gdshader" id="1_nmlvx"]
+[ext_resource type="Shader" uid="uid://5y6bkh4pm6kc" path="res://shaders/exercises/shaping_exercise.gdshader" id="1_nmlvx"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_cbw3o"]
 shader = ExtResource("1_nmlvx")
