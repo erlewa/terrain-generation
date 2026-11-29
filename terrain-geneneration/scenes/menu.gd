@@ -5,14 +5,26 @@ extends Node3D
 # Create a local rendering device.
 var rd := RenderingServer.create_local_rendering_device()
 
+var ping_pong: bool = false
+
+# Store information needed to call a compute shader
+var uniform_set_a_to_b: RID
+var uniform_set_b_to_a: RID
+var buffer_a: RID
+var buffer_b: RID
+var pipeline: RID
+var shader: RID
+
 ##################################
 #  Setup and Run Compute Shader  #
 ##################################
 
 func _ready() -> void:
-	run_compute_shader()
+	setup_compute_shader()
+	run_compute_shader(5)
 
-func create_ping_pong(read_buffer: RID, write_buffer: RID, shader: RID) -> RID:
+# Create a half a ping pong uniform_set
+func create_ping_pong(read_buffer: RID, write_buffer: RID) -> RID:
 	# Create a uniform to assign the buffer to the rendering device
 	var read_uniform := RDUniform.new()
 	read_uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
@@ -26,12 +38,13 @@ func create_ping_pong(read_buffer: RID, write_buffer: RID, shader: RID) -> RID:
 	
 	return rd.uniform_set_create([read_uniform, write_uniform], shader, 0)
 
-func run_compute_shader():
+# Do initial setup for compute shader
+func setup_compute_shader():
 	var shader_file := load("res://shaders/exercises/compute_example.glsl")
 	var shader_spirv: RDShaderSPIRV = shader_file.get_spirv()
 	if shader_spirv.compile_error_compute != "":
 		push_error(shader_spirv.compile_error_compute)
-	var shader := rd.shader_create_from_spirv(shader_spirv)
+	shader = rd.shader_create_from_spirv(shader_spirv)
 	
 	
 	# Prepare our data. We use floats in the shader, so we need 32 bit.
@@ -40,23 +53,28 @@ func run_compute_shader():
 
 	# Create a storage buffer that can hold our float values.
 	# Each float has 4 bytes (32 bit) so 10 x 4 = 40 bytes
-	var buffer_a := rd.storage_buffer_create(input_bytes.size(), input_bytes)
-	var buffer_b := rd.storage_buffer_create(input_bytes.size(), input_bytes)
+	buffer_a = rd.storage_buffer_create(input_bytes.size(), input_bytes)
+	buffer_b = rd.storage_buffer_create(input_bytes.size(), input_bytes)
 
-	var uniform_set_a_to_b := create_ping_pong(buffer_a, buffer_b, shader)
-	var uniform_set_b_to_a := create_ping_pong(buffer_b, buffer_a, shader)
+	uniform_set_a_to_b = create_ping_pong(buffer_a, buffer_b)
+	uniform_set_b_to_a = create_ping_pong(buffer_b, buffer_a)
 	
-	var pipeline := rd.compute_pipeline_create(shader)
+	pipeline = rd.compute_pipeline_create(shader)
+
+func run_compute_shader(iterations: int):
+	ping_pong = true # true = a_to_b; false = b_to_a
+	var active_set
+	
 	var compute_list := rd.compute_list_begin()
-	rd.compute_list_bind_compute_pipeline(compute_list, pipeline)
-	rd.compute_list_bind_uniform_set(compute_list, uniform_set_a_to_b, 0)
-	rd.compute_list_dispatch(compute_list, 5, 1, 1)
-	
-	rd.compute_list_add_barrier(compute_list)
-	#
-	rd.compute_list_bind_compute_pipeline(compute_list, pipeline)
-	rd.compute_list_bind_uniform_set(compute_list, uniform_set_b_to_a, 0)
-	rd.compute_list_dispatch(compute_list, 5, 1, 1)
+	for i in range(iterations):
+		active_set = uniform_set_a_to_b if ping_pong else uniform_set_b_to_a
+		ping_pong = !ping_pong
+		
+		rd.compute_list_bind_compute_pipeline(compute_list, pipeline)
+		rd.compute_list_bind_uniform_set(compute_list, active_set, 0)
+		rd.compute_list_dispatch(compute_list, 5, 1, 1)
+		if i != iterations - 1:
+			rd.compute_list_add_barrier(compute_list)
 	
 	rd.compute_list_end()
 	
@@ -65,22 +83,11 @@ func run_compute_shader():
 	rd.sync()
 	
 	# Read back the data from the buffer
-	var output_bytes_a := rd.buffer_get_data(buffer_a)
-	var output_a := output_bytes_a.to_float32_array()
+	var output_bytes := rd.buffer_get_data(buffer_a if ping_pong else buffer_b)
+	var output := output_bytes.to_float32_array()
 	
-	var output_bytes_b := rd.buffer_get_data(buffer_b)
-	var output_b := output_bytes_b.to_float32_array()
-	
-	print("Input: ", input)
-	print("\nOutput A: ", output_a)
-	print("Output B: ", output_b)
-
-	rd.free_rid(uniform_set_a_to_b)
-	rd.free_rid(uniform_set_b_to_a)
-	rd.free_rid(buffer_a)
-	rd.free_rid(buffer_b)
-	rd.free_rid(pipeline)
-	rd.free_rid(shader)
+	print("Last written buffer is " + ("a" if ping_pong else "b"))
+	print("\nOutput: ", output)
 
 # Save heightmap to disk
 func _on_save_button_pressed() -> void:
@@ -97,3 +104,12 @@ func _on_save_button_pressed() -> void:
 	
 	img.save_png(full_path)
 	print("Saved image to ", full_path)
+
+# Cleanup resources
+func _exit_tree() -> void:
+	rd.free_rid(uniform_set_a_to_b)
+	rd.free_rid(uniform_set_b_to_a)
+	rd.free_rid(buffer_a)
+	rd.free_rid(buffer_b)
+	rd.free_rid(pipeline)
+	rd.free_rid(shader)
