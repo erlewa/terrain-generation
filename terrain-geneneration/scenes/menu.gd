@@ -1,11 +1,19 @@
 extends Node3D
 
-@onready var output_texture: SubViewport = %InitialState
+@export var grid_size: int = 1024
 
-# Create a local rendering device.
-var rd := RenderingServer.create_local_rendering_device()
+@onready var output_texture: SubViewport = %InitialState
+@onready var terrain: MeshInstance3D = %Terrain
+
+# Reference to rendering device, should only be used on the render thread
+var rd: RenderingDevice
 
 var ping_pong: bool = false
+
+# Terrain Data
+var material: ShaderMaterial
+var texture_a: RID
+var texture_b: RID
 
 # Store information needed to call a compute shader
 var uniform_set_a_to_b: RID
@@ -19,12 +27,28 @@ var shader: RID
 #  Setup and Run Compute Shader  #
 ##################################
 
-func _ready() -> void:
-	setup_compute_shader()
-	run_compute_shader(5)
+func _ready() -> void:		
+	RenderingServer.call_on_render_thread(setup_compute_shader.bind())
+	RenderingServer.call_on_render_thread(run_compute_shader.bind(5))
 
+##########################################################
+# Below this point is designed to be run on the rendering thread
+
+func create_heightmap_texture():
+	var fmt := RDTextureFormat.new()
+	fmt.width = grid_size
+	fmt.height = grid_size
+	fmt.format = RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT
+	fmt.texture_type = RenderingDevice.TEXTURE_TYPE_2D
+	fmt.usage_bits = (
+		RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT |
+		RenderingDevice.TEXTURE_USAGE_STORAGE_BIT 
+	)
+	var view := RDTextureView.new()
+	return rd.texture_create(fmt, view)
+	
 # Create a half a ping pong uniform_set
-func create_ping_pong(read_buffer: RID, write_buffer: RID) -> RID:
+func create_ping_pong_set(read_buffer: RID, write_buffer: RID) -> RID:
 	# Create a uniform to assign the buffer to the rendering device
 	var read_uniform := RDUniform.new()
 	read_uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
@@ -40,24 +64,33 @@ func create_ping_pong(read_buffer: RID, write_buffer: RID) -> RID:
 
 # Do initial setup for compute shader
 func setup_compute_shader():
+	rd = RenderingServer.get_rendering_device()
+	
 	var shader_file := load("res://shaders/exercises/compute_example.glsl")
 	var shader_spirv: RDShaderSPIRV = shader_file.get_spirv()
 	if shader_spirv.compile_error_compute != "":
 		push_error(shader_spirv.compile_error_compute)
 	shader = rd.shader_create_from_spirv(shader_spirv)
 	
-	
 	# Prepare our data. We use floats in the shader, so we need 32 bit.
 	var input := PackedFloat32Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
 	var input_bytes := input.to_byte_array()
+	
+	texture_a = create_heightmap_texture()
+	print(texture_a)
+	texture_b = create_heightmap_texture()
+	
+	material = terrain.mesh.surface_get_material(0)
+	if material:
+		material.set_shader_parameter("height_map", texture_a)
 
 	# Create a storage buffer that can hold our float values.
 	# Each float has 4 bytes (32 bit) so 10 x 4 = 40 bytes
 	buffer_a = rd.storage_buffer_create(input_bytes.size(), input_bytes)
 	buffer_b = rd.storage_buffer_create(input_bytes.size(), input_bytes)
 
-	uniform_set_a_to_b = create_ping_pong(buffer_a, buffer_b)
-	uniform_set_b_to_a = create_ping_pong(buffer_b, buffer_a)
+	uniform_set_a_to_b = create_ping_pong_set(buffer_a, buffer_b)
+	uniform_set_b_to_a = create_ping_pong_set(buffer_b, buffer_a)
 	
 	pipeline = rd.compute_pipeline_create(shader)
 
@@ -109,6 +142,8 @@ func _on_save_button_pressed() -> void:
 func _exit_tree() -> void:
 	rd.free_rid(uniform_set_a_to_b)
 	rd.free_rid(uniform_set_b_to_a)
+	rd.free_rid(texture_a)
+	rd.free_rid(texture_b)
 	rd.free_rid(buffer_a)
 	rd.free_rid(buffer_b)
 	rd.free_rid(pipeline)

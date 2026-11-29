@@ -103,8 +103,8 @@ shader_parameter/amplitude = 16.0
 resource_local_to_scene = true
 material = SubResource("ShaderMaterial_oqplg")
 size = Vector2(50, 50)
-subdivide_width = 64
-subdivide_depth = 64
+subdivide_width = 256
+subdivide_depth = 256
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_cbw3o"]
 shader = ExtResource("2_oqplg")
@@ -157,6 +157,7 @@ script = ExtResource("2_vjhlg")
 metadata/_edit_group_ = true
 
 [node name="Terrain" type="MeshInstance3D" parent="SimpleTerrain" unique_id=1737861852]
+unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.611504, 0, 0)
 mesh = SubResource("PlaneMesh_ghwxi")
 
