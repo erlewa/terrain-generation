@@ -29,7 +29,7 @@ var shader: RID
 
 func _ready() -> void:		
 	RenderingServer.call_on_render_thread(setup_compute_shader.bind())
-	RenderingServer.call_on_render_thread(run_compute_shader.bind(5))
+	RenderingServer.call_on_render_thread(run_compute_shader.bind(2))
 
 ##########################################################
 # Below this point is designed to be run on the rendering thread
@@ -55,12 +55,12 @@ func create_heightmap_texture():
 func create_ping_pong_set(read_buffer: RID, write_buffer: RID) -> RID:
 	# Create a uniform to assign the buffer to the rendering device
 	var read_uniform := RDUniform.new()
-	read_uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+	read_uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE
 	read_uniform.binding = 0 # this needs to match the "binding" in our shader file
 	read_uniform.add_id(read_buffer)
 	
 	var write_uniform := RDUniform.new()
-	write_uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+	write_uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE
 	write_uniform.binding = 1 # this needs to match the "binding" in our shader file
 	write_uniform.add_id(write_buffer)
 	
@@ -76,25 +76,15 @@ func setup_compute_shader():
 		push_error(shader_spirv.compile_error_compute)
 	shader = rd.shader_create_from_spirv(shader_spirv)
 	
-	# Prepare our data. We use floats in the shader, so we need 32 bit.
-	var input := PackedFloat32Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
-	var input_bytes := input.to_byte_array()
-	
 	texture_a = create_heightmap_texture()
-	print(texture_a)
 	texture_b = create_heightmap_texture()
 	
 	material = terrain.mesh.surface_get_material(0)
 	if material:
 		material.set_shader_parameter("height_map", texture_a)
 
-	# Create a storage buffer that can hold our float values.
-	# Each float has 4 bytes (32 bit) so 10 x 4 = 40 bytes
-	buffer_a = rd.storage_buffer_create(input_bytes.size(), input_bytes)
-	buffer_b = rd.storage_buffer_create(input_bytes.size(), input_bytes)
-
-	uniform_set_a_to_b = create_ping_pong_set(buffer_a, buffer_b)
-	uniform_set_b_to_a = create_ping_pong_set(buffer_b, buffer_a)
+	uniform_set_a_to_b = create_ping_pong_set(texture_a.texture_rd_rid, texture_b.texture_rd_rid)
+	uniform_set_b_to_a = create_ping_pong_set(texture_b.texture_rd_rid, texture_a.texture_rd_rid)
 	
 	pipeline = rd.compute_pipeline_create(shader)
 
@@ -109,7 +99,7 @@ func run_compute_shader(iterations: int):
 		
 		rd.compute_list_bind_compute_pipeline(compute_list, pipeline)
 		rd.compute_list_bind_uniform_set(compute_list, active_set, 0)
-		rd.compute_list_dispatch(compute_list, 5, 1, 1)
+		rd.compute_list_dispatch(compute_list, grid_size / 8, grid_size / 8, 1)
 		if i != iterations - 1:
 			rd.compute_list_add_barrier(compute_list)
 	
@@ -119,12 +109,7 @@ func run_compute_shader(iterations: int):
 	rd.submit()
 	rd.sync()
 	
-	# Read back the data from the buffer
-	var output_bytes := rd.buffer_get_data(buffer_a if ping_pong else buffer_b)
-	var output := output_bytes.to_float32_array()
-	
-	print("Last written buffer is " + ("a" if ping_pong else "b"))
-	print("\nOutput: ", output)
+	print("Last written texture is " + ("a" if ping_pong else "b"))
 
 # Save heightmap to disk
 func _on_save_button_pressed() -> void:
