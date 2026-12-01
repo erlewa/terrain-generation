@@ -3,13 +3,15 @@ extends Node3D
 
 @export var grid_size: int = 1024
 
-@onready var output_texture: SubViewport = %InitialState
+@onready var start_button: Button = %StartButton
 @onready var terrain: MeshInstance3D = %Terrain
 
 # Reference to rendering device, should only be used on the render thread
 var rd: RenderingDevice
 
-var ping_pong: bool = false
+var simulate: bool = false
+
+var ping_pong: bool = true # true = a_to_b; false = b_to_a
 
 # Terrain Data
 var material: ShaderMaterial
@@ -25,7 +27,6 @@ var shader: RID
 func _ready() -> void:		
 	RenderingServer.call_on_render_thread(setup_compute_shader.bind())
 	RenderingServer.call_on_render_thread(generate_initial_terrain.bind())
-	RenderingServer.call_on_render_thread(run_compute_shader.bind(20))
 
 # Save heightmap to disk
 func _on_save_button_pressed() -> void:
@@ -43,6 +44,17 @@ func _on_save_button_pressed() -> void:
 	
 	img.save_png(full_path)
 	print("Saved image to ", full_path)
+	
+func _on_start_button_pressed() -> void:
+	simulate = !simulate
+	if simulate:
+		start_button.text = "Pause Simulation"
+	else:
+		start_button.text = "Resume Simulation"
+
+func _process(_delta: float) -> void:
+	if simulate:
+		RenderingServer.call_on_render_thread(step_simulation)
 
 # Cleanup resources
 func _exit_tree() -> void:
@@ -132,21 +144,14 @@ func generate_initial_terrain():
 	
 	
 # Pre-condition: setup_compute_shader() has been run
-func run_compute_shader(iterations: int):
-	ping_pong = true # true = a_to_b; false = b_to_a
-	var active_set
+func step_simulation():
+	var active_set = uniform_set_a_to_b if ping_pong else uniform_set_b_to_a
+	ping_pong = !ping_pong
 	
 	var compute_list := rd.compute_list_begin()
-	for i in range(iterations):
-		active_set = uniform_set_a_to_b if ping_pong else uniform_set_b_to_a
-		ping_pong = !ping_pong
-		
-		rd.compute_list_bind_compute_pipeline(compute_list, pipeline)
-		rd.compute_list_bind_uniform_set(compute_list, active_set, 0)
-		rd.compute_list_dispatch(compute_list, grid_size / 8, grid_size / 8, 1)
-		if i != iterations - 1:
-			rd.compute_list_add_barrier(compute_list)
-	
+	rd.compute_list_bind_compute_pipeline(compute_list, pipeline)
+	rd.compute_list_bind_uniform_set(compute_list, active_set, 0)
+	rd.compute_list_dispatch(compute_list, grid_size / 8, grid_size / 8, 1)
 	rd.compute_list_end()
 	
 	print("Last written texture is " + ("a" if ping_pong else "b"))
