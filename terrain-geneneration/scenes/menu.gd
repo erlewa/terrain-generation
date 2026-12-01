@@ -12,8 +12,8 @@ var ping_pong: bool = false
 
 # Terrain Data
 var material: ShaderMaterial
-var texture_a: RID
-var texture_b: RID
+var texture_a: Texture2DRD
+var texture_b: Texture2DRD
 
 # Store information needed to call a compute shader
 var uniform_set_a_to_b: RID
@@ -45,7 +45,11 @@ func create_heightmap_texture():
 		RenderingDevice.TEXTURE_USAGE_STORAGE_BIT 
 	)
 	var view := RDTextureView.new()
-	return rd.texture_create(fmt, view)
+	var texture: RID = rd.texture_create(fmt, view)
+	
+	var texture_2drd := Texture2DRD.new()
+	texture_2drd.texture_rd_rid = texture
+	return texture_2drd
 	
 # Create a half a ping pong uniform_set
 func create_ping_pong_set(read_buffer: RID, write_buffer: RID) -> RID:
