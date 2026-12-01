@@ -25,8 +25,8 @@ var pipeline: RID
 var shader: RID
 
 func _ready() -> void:		
-	RenderingServer.call_on_render_thread(setup_compute_shader.bind())
-	RenderingServer.call_on_render_thread(generate_initial_terrain.bind())
+	RenderingServer.call_on_render_thread(setup_simulation)
+	RenderingServer.call_on_render_thread(generate_initial_terrain)
 
 # Save heightmap to disk
 func _on_save_button_pressed() -> void:
@@ -102,7 +102,7 @@ func create_ping_pong_set(read_buffer: RID, write_buffer: RID) -> RID:
 	return rd.uniform_set_create([read_uniform, write_uniform], shader, 0)
 
 # Do initial setup for compute shader
-func setup_compute_shader():
+func setup_simulation():
 	rd = RenderingServer.get_rendering_device()
 	
 	var shader_file := load("res://shaders/exercises/compute_example.glsl")
@@ -141,8 +141,7 @@ func generate_initial_terrain():
 	rd.compute_list_end()
 	
 	print("Generated initial terrain")
-	
-	
+
 # Pre-condition: setup_compute_shader() has been run
 func step_simulation():
 	var active_set = uniform_set_a_to_b if ping_pong else uniform_set_b_to_a

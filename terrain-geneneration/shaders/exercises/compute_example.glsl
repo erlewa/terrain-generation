@@ -12,6 +12,11 @@ layout(set = 0, binding = 1, rgba32f) uniform restrict writeonly image2D write_b
 // The code we want to execute in each invocation
 void main() {
     ivec2 coords = ivec2(gl_GlobalInvocationID.xy);
-    vec4 pixel = imageLoad(read_buffer, coords) + vec4(0.01, 0.0, 0.0, 0.0);
-    imageStore(write_buffer, coords, pixel);
+    float u = imageLoad(read_buffer, coords + ivec2(0, 1)).x;
+    float l = imageLoad(read_buffer, coords + ivec2(1, 0)).x;
+    float d = imageLoad(read_buffer, coords + ivec2(0, -1)).x;
+    float r = imageLoad(read_buffer, coords + ivec2(-1, 0)).x;
+    float c = imageLoad(read_buffer, coords).x;
+    float avg = (u + l + d + r + c) / 5.0;
+    imageStore(write_buffer, coords, vec4(avg, 0.0, 0.0, 1.0));
 }

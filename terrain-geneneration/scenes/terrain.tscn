@@ -125,7 +125,6 @@ omni_range = 50.0
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="Lighting" unique_id=1247823458]
 transform = Transform3D(0.5050887, 0.00010065992, -0.8630674, 0.8630674, -5.89087e-05, 0.5050887, -9.980027e-13, -0.9999999, -0.00011663039, 0, 0.8309276, 0)
-visible = false
 
 [node name="FBM" type="Node3D" parent="." unique_id=987771785]
 metadata/_edit_group_ = true

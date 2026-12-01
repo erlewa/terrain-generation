@@ -4,6 +4,7 @@ extends Camera3D
 @export var move_speed := 50.0
 
 var paused: bool = false
+var debug: bool = false
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -45,4 +46,12 @@ func _input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 			
 		paused = !paused
+	
+	elif event.is_action_pressed("wireframe_toggle"):
+		if debug:
+			get_viewport().debug_draw = Viewport.DEBUG_DRAW_DISABLED
+		else:
+			get_viewport().debug_draw = Viewport.DEBUG_DRAW_WIREFRAME
+			
+		debug = !debug
 	
