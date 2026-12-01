@@ -150,7 +150,7 @@ grow_vertical = 2
 metadata/_edit_use_anchors_ = true
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=343302757]
-transform = Transform3D(-0.7941989, 0.3829087, -0.47183585, 0, 0.7764827, 0.6301386, 0.6076579, 0.5004553, -0.6166817, -1.2475898, 1.9935588, -1.9250735)
+transform = Transform3D(-1, 0, -8.742278e-08, -5.4678203e-08, 0.7802677, 0.6254457, 6.821317e-08, 0.6254457, -0.7802677, 0, 46.034, -56.945)
 script = ExtResource("2_vjhlg")
 
 [node name="SimpleTerrain" type="Node3D" parent="." unique_id=126242832]

@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://104elp8jwyct"
+path="res://.godot/imported/fbm.glsl-9f165f259f3fac16a6f59a3314804f0d.res"
+
+[deps]
+
+source_file="res://shaders/initial_terrain/fbm.glsl"
+dest_files=["res://.godot/imported/fbm.glsl-9f165f259f3fac16a6f59a3314804f0d.res"]
+
+[params]
+

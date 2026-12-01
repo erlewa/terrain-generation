@@ -1,3 +1,4 @@
+@warning_ignore("integer_division")
 extends Node3D
 
 @export var grid_size: int = 1024
@@ -18,19 +19,40 @@ var texture_b: Texture2DRD
 # Store information needed to call a compute shader
 var uniform_set_a_to_b: RID
 var uniform_set_b_to_a: RID
-var buffer_a: RID
-var buffer_b: RID
 var pipeline: RID
 var shader: RID
 
-##################################
-#  Setup and Run Compute Shader  #
-##################################
-
 func _ready() -> void:		
 	RenderingServer.call_on_render_thread(setup_compute_shader.bind())
-	RenderingServer.call_on_render_thread(run_compute_shader.bind(2))
+	RenderingServer.call_on_render_thread(generate_initial_terrain.bind())
+	RenderingServer.call_on_render_thread(run_compute_shader.bind(20))
 
+# Save heightmap to disk
+func _on_save_button_pressed() -> void:
+	var img = (texture_a if ping_pong else texture_b).get_image()
+	print(img)
+	
+	var file_name = "height_map"
+	var file_path = OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+	var full_path = file_path + "/" + file_name + ".png"
+	
+	var i = 1
+	while FileAccess.file_exists(full_path):
+		full_path = file_path + "/" + file_name + "(" + str(i) + ").png"
+		i += 1
+	
+	img.save_png(full_path)
+	print("Saved image to ", full_path)
+
+# Cleanup resources
+func _exit_tree() -> void:
+	rd.free_rid(uniform_set_a_to_b)
+	rd.free_rid(uniform_set_b_to_a)
+	rd.free_rid(texture_a.texture_rd_rid)
+	rd.free_rid(texture_b.texture_rd_rid)
+	rd.free_rid(pipeline)
+	rd.free_rid(shader)
+	
 ##########################################################
 # Below this point is designed to be run on the rendering thread
 
@@ -42,7 +64,8 @@ func create_heightmap_texture():
 	fmt.texture_type = RenderingDevice.TEXTURE_TYPE_2D
 	fmt.usage_bits = (
 		RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT |
-		RenderingDevice.TEXTURE_USAGE_STORAGE_BIT 
+		RenderingDevice.TEXTURE_USAGE_STORAGE_BIT |
+		RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT
 	)
 	var view := RDTextureView.new()
 	var texture: RID = rd.texture_create(fmt, view)
@@ -88,6 +111,27 @@ func setup_compute_shader():
 	
 	pipeline = rd.compute_pipeline_create(shader)
 
+# Pre-condition: setup_compute_shader() has been run
+func generate_initial_terrain():
+	var shader_file := load("res://shaders/initial_terrain/fbm.glsl")
+	var shader_spirv: RDShaderSPIRV = shader_file.get_spirv()
+	if shader_spirv.compile_error_compute != "":
+		push_error(shader_spirv.compile_error_compute)
+	var terrain_shader = rd.shader_create_from_spirv(shader_spirv)
+	
+	var terrain_pipeline = rd.compute_pipeline_create(terrain_shader)
+	
+	# Generate Initial Terrain with FBM
+	var compute_list := rd.compute_list_begin()
+	rd.compute_list_bind_compute_pipeline(compute_list, terrain_pipeline)
+	rd.compute_list_bind_uniform_set(compute_list, uniform_set_b_to_a, 0)
+	rd.compute_list_dispatch(compute_list, grid_size / 8, grid_size / 8, 1)
+	rd.compute_list_end()
+	
+	print("Generated initial terrain")
+	
+	
+# Pre-condition: setup_compute_shader() has been run
 func run_compute_shader(iterations: int):
 	ping_pong = true # true = a_to_b; false = b_to_a
 	var active_set
@@ -105,35 +149,4 @@ func run_compute_shader(iterations: int):
 	
 	rd.compute_list_end()
 	
-	# Submit to GPU and wait for sync
-	rd.submit()
-	rd.sync()
-	
 	print("Last written texture is " + ("a" if ping_pong else "b"))
-
-# Save heightmap to disk
-func _on_save_button_pressed() -> void:
-	var img = output_texture.get_texture().get_image()
-	
-	var file_name = "height_map"
-	var file_path = OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
-	var full_path = file_path + "/" + file_name + ".png"
-	
-	var i = 1
-	while FileAccess.file_exists(full_path):
-		full_path = file_path + "/" + file_name + "(" + str(i) + ").png"
-		i += 1
-	
-	img.save_png(full_path)
-	print("Saved image to ", full_path)
-
-# Cleanup resources
-func _exit_tree() -> void:
-	rd.free_rid(uniform_set_a_to_b)
-	rd.free_rid(uniform_set_b_to_a)
-	rd.free_rid(texture_a)
-	rd.free_rid(texture_b)
-	rd.free_rid(buffer_a)
-	rd.free_rid(buffer_b)
-	rd.free_rid(pipeline)
-	rd.free_rid(shader)
